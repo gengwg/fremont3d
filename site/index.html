@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Fremont in 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ride, fly or take BART through Fremont, California, rebuilt in 3D from the real map.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fremont in 3D">
+<meta property="og:description" content="Ride, fly or take BART through Fremont, California, rebuilt in 3D from the real map.">
+<meta property="og:url" content="https://fremont.getmuyu.com/">
+<meta property="og:image" content="https://fremont.getmuyu.com/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fremont, California in 3D">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+:root{color-scheme:dark;--red:#c3201a;--paper:#fff8ec;--ink:#241a16;--glass:rgba(28,20,18,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1512;color:var(--paper);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
+a{color:inherit}
+#shade{position:fixed;inset:0;background:#1a0f0d;opacity:0;pointer-events:none;transition:opacity .35s}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,4vw,48px);background:linear-gradient(180deg,rgba(30,12,8,0) 30%,rgba(30,12,8,.82));transition:opacity .5s}
+#start.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#start.load{background:#8f1712}
+#start h1{font:400 clamp(72px,17vw,168px)/.95 "Ma Shan Zheng","Noto Serif SC",serif;margin:0 0 10px;letter-spacing:.02em}
+#start p{margin:0 0 20px;max-width:34em;font-size:17px}
+#start .lang{position:absolute;top:16px;right:16px;min-height:44px;padding:0 18px;border-radius:6px;background:var(--paper);color:var(--ink);font-weight:700}
+[hidden]{display:none!important}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:860px}
+.modes button{background:var(--paper);color:var(--ink);text-align:left;padding:14px 16px;border-radius:6px;min-height:76px}
+.modes button:hover:not(:disabled){background:#ffd45e}
+.modes button:disabled{opacity:.45;cursor:default}
+.modes b{display:block;font-size:20px;line-height:1.3}.modes span{font-size:14px}
+#bar{margin-top:18px;max-width:860px;min-height:42px;font-size:15px}
+#bar i{display:block;height:5px;margin-top:8px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+#bar i::after{content:"";display:block;height:100%;width:calc(var(--p,0)*100%);background:var(--paper);transition:width .3s}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+#hud.on{opacity:1}#hud.on button,#hud.on a,#hud.on .card,#hud.on #mini{pointer-events:auto}
+html:lang(en) #start h1{line-height:1.2;margin-bottom:14px}
+nav{position:absolute;top:14px;right:14px;left:182px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+nav div{display:flex;gap:6px}
+nav button{background:var(--glass);min-height:44px;padding:0 15px;border-radius:6px;font-weight:500}
+nav button:hover{background:rgba(70,40,34,.9)}
+nav button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+claude-share{--claude-color:#fff8ec;--claude-background:rgba(28,20,18,.78);--claude-radius:6px;--claude-height:44px;pointer-events:auto}
+#where{position:absolute;left:18px;bottom:16px;background:var(--glass);border-radius:8px;padding:8px 14px 9px}
+#street{font:900 32px/1.2 "Noto Serif SC","Songti SC",serif}
+#where small{font-size:13px}
+#speed{position:absolute;right:14px;bottom:16px;text-align:right;background:var(--glass);border-radius:8px;padding:8px 14px 10px}
+#speed b{font:900 44px/1 "Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums}
+#keys{font-size:14px;margin-top:4px}
+kbd{font:700 13px/1 "Noto Sans SC",sans-serif;background:var(--paper);color:var(--ink);padding:3px 7px;border-radius:4px;margin:0 3px 0 9px;text-shadow:none}
+#mini{position:absolute;left:18px;top:14px;width:150px;height:150px;border-radius:50%;padding:0;border:3px solid var(--paper);overflow:hidden;background:#e9e1cf}
+#mini canvas{width:100%;height:100%;display:block}
+.card{position:absolute;left:18px;top:180px;width:min(400px,calc(100vw - 44px));background:var(--paper);color:var(--ink);border-radius:8px;padding:16px 18px 14px;transform:translateY(12px);opacity:0;visibility:hidden;transition:.3s}
+.card.on{transform:none;opacity:1;visibility:visible}
+@media(min-width:761px){#where{max-width:calc(100vw - 510px)}#street{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card{max-height:calc(100dvh - 330px);overflow:auto}}.card h2{font:900 25px/1.25 "Noto Serif SC",serif;margin:0 34px 6px 0;color:var(--red)}
+.card p{margin:0;font-size:16px}.card small{display:block;margin-top:8px;font-size:13px;color:#75594c}
+.x{position:absolute;right:4px;top:4px;width:44px;height:44px;font-size:22px}
+dialog{color-scheme:light;border:0;padding:0;color:var(--ink);background:var(--paper);border-radius:10px;width:min(1040px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(20,10,8,.6)}
+dialog h2{font:900 26px/1.3 "Noto Serif SC",serif;margin:0;padding:16px 20px 10px}
+#pl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 18px;padding:0 20px 20px}
+#scale{display:flex;gap:8px;padding:0 20px 12px}#scale button{min-height:44px;padding:0 18px;border-radius:5px;background:#f0e2c8;font-weight:700}#scale button[aria-pressed=true]{background:var(--red);color:#fff}
+#map{position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:#e9e1cf;cursor:crosshair}
+#map canvas{width:100%;height:100%;display:block}
+#list{overflow:auto;max-height:min(66dvh,600px);display:grid;align-content:start}
+#list button{text-align:left;min-height:44px;padding:8px 10px;border-radius:5px;font-size:17px;font-weight:500}
+#list button:hover{background:#f4dfc4}
+#about{padding:0 20px 20px;max-width:46em}#about li{margin:5px 0}
+#pad{position:absolute;inset:auto 0 96px;display:none;justify-content:space-between;padding:0 14px}
+#pad div{display:flex;gap:10px;align-items:flex-end}
+#pad button{width:66px;height:66px;border-radius:50%;background:var(--glass);font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad .alt{display:none}#pad.fly div:last-child{display:grid;grid-template-columns:66px 66px}#pad.fly .alt{display:block}
+@media(pointer:coarse){#pad{display:flex}#keys{display:none}}
+@media(pointer:coarse) and (max-width:760px){#pad{bottom:122px}#speed{padding:8px 12px 9px}#speed b{font-size:34px}#where{left:10px;max-width:calc(100vw - 168px)}#where #street{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#speed{right:10px}}
+@media(max-width:760px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}nav{top:auto;left:8px;right:8px;top:8px;justify-content:flex-start;gap:6px}nav button{padding:0 11px;font-size:15px}#mini{top:var(--nb,166px);left:10px;width:92px;height:92px}.card{top:var(--nb,166px);left:112px;width:calc(100vw - 122px);padding:12px 14px;max-height:38dvh;overflow:auto}.card h2{font-size:21px}.card p{font-size:15px;line-height:1.5}#street{font-size:25px}#pl{grid-template-columns:minmax(0,1fr)}#list{max-height:none}#speed b{font-size:34px}}
+@media(max-width:760px){nav div{display:contents}}
+@media(max-width:760px) and (pointer:fine){#speed{left:10px;right:10px;bottom:10px}#where{left:10px;bottom:112px}#keys{line-height:1.9}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="弗里蒙特三维场景" data-a="弗里蒙特三维场景"></canvas>
+<div id="shade"></div>
+<div id="hud">
+  <button id="mini" aria-label="打开地图" data-a="打开地图"><canvas width="300" height="300"></canvas></button>
+  <nav aria-label="控制" data-a="控制">
+    <div id="times"><button data-time="day" aria-pressed="true" data-t="白天">白天</button><button data-time="dusk" data-t="黄昏">黄昏</button><button data-time="night" data-t="夜晚">夜晚</button></div>
+    <div><button data-wx="clear" aria-pressed="true" data-t="晴">晴</button><button data-wx="rain" data-t="雨">雨</button><button data-wx="snow" data-t="雪">雪</button><button id="fire" data-t="烟花">烟花</button><button id="snd" aria-pressed="true" data-t="声音">声音</button></div>
+    <div id="modes"><button data-mode="ride" data-t="骑行">骑行</button><button data-mode="fly" data-t="飞行">飞行</button><button data-mode="train" data-t="BART">BART</button><button data-mode="tour" data-t="导览">导览</button></div>
+    <div><button id="places" data-t="地点">地点</button><button id="more" data-t="说明">说明</button><button class="lang">English</button><claude-share></claude-share></div>
+  </nav>
+  <article class="card" id="card" aria-live="polite"><button class="x" aria-label="关闭" data-a="关闭">×</button><h2></h2><p></p><small></small></article>
+  <div id="pad"><div><button data-k="KeyA" data-t="左">左</button><button data-k="KeyD" data-t="右">右</button></div><div><button class="alt" data-k="KeyQ" data-t="下降">下降</button><button class="alt" data-k="KeyE" data-t="上升">上升</button><button data-k="KeyS" data-t="刹车">刹车</button><button data-k="KeyW" data-t="蹬车">蹬车</button></div></div>
+  <div id="where"><div id="street">Fremont</div><small><span data-t="地图数据 ©">地图数据 ©</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small></div>
+  <div id="speed"><div id="sp"><b>0</b> <span data-t="公里/时">公里/时</span></div><div id="keys"></div></div>
+</div>
+<section id="start" class="load">
+  <button class="lang">English</button>
+  <h1 data-t="弗里蒙特">Fremont</h1>
+  <p data-t="硅谷边上的湾区城市，背靠使命峰。按真实地图搭建，想怎么逛？">硅谷边上的湾区城市，背靠使命峰。按真实地图搭建，想怎么逛？</p>
+  <div class="modes"><button data-mode="ride" disabled><b data-t="骑行">骑行</b><span data-t="骑车穿街走巷">骑车穿街走巷</span></button><button data-mode="fly" disabled><b data-t="飞行">飞行</b><span data-t="从屋顶上看全城">从屋顶上看全城</span></button><button data-mode="train" disabled><b data-t="坐 BART">坐 BART</b><span data-t="从高架上看全城">从高架上看全城</span></button><button data-mode="tour" disabled><b data-t="导览">导览</b><span data-t="坐着看，听介绍">坐着看，听介绍</span></button></div>
+  <div id="bar" style="--p:0"><span data-t="正在加载地图">正在加载地图</span><i></i></div>
+</section>
+<dialog id="dp" aria-labelledby="dpt"><button class="x" aria-label="关闭" data-a="关闭">×</button><h2 id="dpt" data-t="去哪儿？点地图也行">去哪儿？点地图也行</h2><div id="scale"><button data-s="0" aria-pressed="true" data-t="市中心">市中心</button><button data-s="1" aria-pressed="false" data-t="全城">全城</button></div><div id="pl"><div id="map"><canvas width="1200" height="1200"></canvas></div><div id="list"></div></div></dialog>
+<dialog id="da" aria-labelledby="dat"><button class="x" aria-label="关闭" data-a="关闭">×</button><h2 id="dat" data-t="说明与资料来源">说明与资料来源</h2><div id="about"><div data-only="zh"><p>街道、铁路、水面和地名来自 OpenStreetMap，八万两千栋房屋的轮廓来自 Overture Maps，都按真实位置和尺寸搭建。约四分之三的房屋有高度数据，其余按面积估计。<b>墙面、屋顶颜色、店铺招牌、行人和车辆都是推测或示意</b>，招牌不代表真实商家。</p><p>立交桥的高度由地图上的桥梁标记推算。谷地按平地处理，山从房屋的尽头开始升起，用的是真实高程数据，所以山坡上的街道比实际平缓。</p></div><div data-only="en" lang="en" hidden><p>Streets, railways, water and place names come from OpenStreetMap, and the outlines of 82,000 buildings from Overture Maps, all at their real positions and sizes. About three quarters of the buildings come with a height; the rest are estimated from their area. <b>Walls, roof colors, shop signs, people and traffic are guessed or illustrative</b>, and no shop sign stands for a real business.</p><p>Overpass heights are worked out from the bridges marked on the map. The valley floor is treated as flat, and the hills, taken from real elevation data, start where the houses stop, so streets on the slopes are gentler here than in life.</p></div><h3 data-t="资料来源">资料来源</h3><ul id="src"></ul></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
